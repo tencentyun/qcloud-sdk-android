@@ -26,7 +26,11 @@ import static org.junit.Assert.assertEquals;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.tencent.cos.xml.common.COSRequestHeaderKey;
 import com.tencent.cos.xml.common.COSStorageClass;
+import com.tencent.cos.xml.model.object.CopyObjectRequest;
+import com.tencent.cos.xml.model.object.InitMultipartUploadRequest;
+import com.tencent.cos.xml.model.object.PutObjectRequest;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -38,10 +42,54 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class COSStorageClassTest {
 
+    private static final COSStorageClass[] EXPRESS_AND_COLD_CLASSES = {
+            COSStorageClass.EXPRESS,
+            COSStorageClass.MAZ_EXPRESS,
+            COSStorageClass.EXPRESS_LITE,
+            COSStorageClass.MAZ_EXPRESS_LITE,
+            COSStorageClass.COLD,
+            COSStorageClass.MAZ_COLD
+    };
+
     @Test
     public void test() throws Exception{
         Assert.assertEquals(COSStorageClass.STANDARD, COSStorageClass.fromString("Standard"));
         assertEquals(COSStorageClass.STANDARD_IA, COSStorageClass.fromString("Standard_IA"));
         Assert.assertNull(COSStorageClass.fromString("test"));
+    }
+
+    @Test
+    public void testExpressAndColdStorageClasses() {
+        for (COSStorageClass storageClass : EXPRESS_AND_COLD_CLASSES) {
+            assertEquals(storageClass, COSStorageClass.fromString(storageClass.getStorageClass()));
+            assertEquals(storageClass,
+                    COSStorageClass.fromString(storageClass.getStorageClass().toLowerCase()));
+        }
+    }
+
+    @Test
+    public void testExpressAndColdStorageClassHeaders() {
+        for (COSStorageClass storageClass : EXPRESS_AND_COLD_CLASSES) {
+            PutObjectRequest putObjectRequest = new PutObjectRequest(
+                    "bucket-1250000000", "object", new byte[0]);
+            putObjectRequest.setStroageClass(storageClass);
+            assertEquals(java.util.Collections.singletonList(storageClass.getStorageClass()),
+                    putObjectRequest.getRequestHeaders().get(
+                            COSRequestHeaderKey.X_COS_STORAGE_CLASS_));
+
+            InitMultipartUploadRequest initMultipartUploadRequest = new InitMultipartUploadRequest(
+                    "bucket-1250000000", "object");
+            initMultipartUploadRequest.setStroageClass(storageClass);
+            assertEquals(java.util.Collections.singletonList(storageClass.getStorageClass()),
+                    initMultipartUploadRequest.getRequestHeaders().get(
+                            COSRequestHeaderKey.X_COS_STORAGE_CLASS_));
+
+            CopyObjectRequest copyObjectRequest = new CopyObjectRequest(
+                    "bucket-1250000000", "destination", null);
+            copyObjectRequest.setCosStorageClass(storageClass);
+            assertEquals(java.util.Collections.singletonList(storageClass.getStorageClass()),
+                    copyObjectRequest.getRequestHeaders().get(
+                            COSRequestHeaderKey.X_COS_STORAGE_CLASS_));
+        }
     }
 }

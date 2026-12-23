@@ -8,8 +8,14 @@ def compileQuic() {
             .toString().contains("Debug") && "QCloudCosXml".equalsIgnoreCase(rootProject.name)
 }
 
-//是否包含灯塔
-def includeBeacon = true
+//是否包含灯塔，发布时可通过 -PcosIncludeBeacon=false 覆盖
+def includeBeacon = project.hasProperty('cosIncludeBeacon')
+        ? project.property('cosIncludeBeacon').toString().toBoolean() : true
+
+def publishConfig = project.findProperty('cosPublishConfig') ?: 'normalRelease'
+if (!(publishConfig in ['normalRelease', 'slimRelease'])) {
+    throw new GradleException("cosPublishConfig 只支持 normalRelease 或 slimRelease")
+}
 
 repositories {
     flatDir {
@@ -66,9 +72,8 @@ android {
         abortOnError false
     }
 
-    // 切换发 normal 或者 slim 包，需要同步修改 pom.artifactId 信息
-    defaultPublishConfig "normalRelease"
-//      defaultPublishConfig  "slimRelease"
+    // 发布时可通过 -PcosPublishConfig=slimRelease 覆盖
+    defaultPublishConfig publishConfig
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
